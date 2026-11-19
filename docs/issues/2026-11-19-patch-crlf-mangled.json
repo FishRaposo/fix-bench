@@ -11,7 +11,7 @@
  ],
  "expected": "The generated patch applies to the failing worktree byte-for-byte.",
  "failing_revision": null,
- "fix_commit": "initial commit (this build)",
+ "fix_commit": "34e5185",
  "regression_test": "All six tasks run end-to-end; tests/test_fix_bench.py::TestEndToEnd applies a real patch in a worktree.",
  "root_cause": "pathlib.Path.write_text opens in text mode and translates \n to os.linesep (CRLF) on Windows; git apply matches context exactly. Fixed by write_bytes(diff.encode('utf-8')).",
  "status": "fixed",

@@ -11,7 +11,7 @@
  ],
  "expected": "replay resolves recorded patch paths against the fix-bench root and applies them by absolute path.",
  "failing_revision": null,
- "fix_commit": "initial commit (this build)",
+ "fix_commit": "34e5185",
  "regression_test": "replay of the recorded run reproduces 6/6 verdicts after the fix.",
  "root_cause": "run_task passed patch_file through to `git -C` un-resolved; -C changes git's cwd so relative paths anchor inside the worktree. Fixed by resolving the path absolute before apply and joining recorded paths to repo_root.",
  "status": "fixed",

@@ -11,7 +11,7 @@
  ],
  "expected": "The reference patch carries binary deltas so a real fix touching images still applies.",
  "failing_revision": null,
- "fix_commit": "initial commit (this build)",
+ "fix_commit": "34e5185",
  "regression_test": "rs-a11y-light-palette runs end-to-end and its patch contains PNG binaries.",
  "root_cause": "git diff omits binary content unless --binary is passed; apply then lacks the payload. Fixed by `git diff --binary`.",
  "status": "fixed",
