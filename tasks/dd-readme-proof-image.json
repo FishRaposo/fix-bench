@@ -1,0 +1,19 @@
+{
+ "id": "dd-readme-proof-image",
+ "repo": "deploy-doctor",
+ "repo_path": "deploy-doctor",
+ "failing_revision": "83737e1",
+ "fix_commit": "f89d3a3",
+ "statement": "The README's opening screen shows no proof image even though the repo ships rendered cards. Embed a real repo image so the first screen shows the piece working.",
+ "runtime": "python",
+ "issue_id": "2026-11-19-readme-no-proof-image",
+ "hidden_test": {
+  "setup": {
+   "check.py": "import pathlib, re, sys\n# README's first screen must embed a proof image that exists in the repo.\nmd = pathlib.Path(\"README.md\").read_text(encoding=\"utf-8\")\nrefs = re.findall(r\"!\\[[^\\]]*\\]\\(([^)\\s]+)\", md) + re.findall(r\"<img[^>]+src=[\\\"']([^\\\"']+)\", md)\nlocal = [r for r in refs if not r.startswith(\"http\")]\nreal = [r for r in local if pathlib.Path(r.split(\"?\")[0]).exists()]\nif not real:\n    print(\"README embeds no proof image\"); sys.exit(1)\nprint(\"README embeds\", real[0]); sys.exit(0)\n"
+  },
+  "cmd": [
+   "python",
+   "check.py"
+  ]
+ }
+}

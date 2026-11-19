@@ -1,0 +1,115 @@
+diff --git a/docs/issues/2026-11-19-demo-serve-port-collision.json b/docs/issues/2026-11-19-demo-serve-port-collision.json
+new file mode 100644
+index 0000000..14077bd
+--- /dev/null
++++ b/docs/issues/2026-11-19-demo-serve-port-collision.json
+@@ -0,0 +1,23 @@
++{
++  "id": "2026-11-19-demo-serve-port-collision",
++  "repo": "docs-answer",
++  "title": "e2e webServer port 3111 shared with sibling repos; a stale server from this repo broke client-portal's verify",
++  "kind": "bug",
++  "found_date": "2026-11-19",
++  "found_by": "review",
++  "symptom": "During Review B, client-portal's fresh-clone `python scripts/verify.py --e2e` timed out waiting for its webServer on port 3111 because a stale `serve_demo.py --port 3111 --base-path docs-answer` process from this repo's earlier verify run was still holding the port.",
++  "reproduce": [
++    "python scripts/serve_demo.py --port 3111 --base-path docs-answer &",
++    "cd ../client-portal && python scripts/verify.py --e2e  # e2e step times out on the webServer URL"
++  ],
++  "expected": "Each repo's demo e2e binds a port no sibling uses; a leftover server from one repo cannot break another's verify.",
++  "failing_revision": "d2dd12e59e0c596cbd43778696b1f0cd9f424bee",
++  "fix_commit": null,
++  "regression_test": "frontend/tests/e2e/core-journey.spec.ts asserts the origin port; playwright.config.ts port is now unique per repo (this repo: 3113).",
++  "root_cause": "The scaffold template hardcoded port 3111 for every repo's serve_demo webServer, and this repo instantiated it unchanged. Playwright can leave a spawned webServer behind when a run is interrupted, so a stale server here can poison any sibling's e2e that shares the port.",
++  "status": "open",
++  "bench_candidate": "no",
++  "bench_note": "Failure is environmental (a second process holding the port); not reproducible by a single bounded test inside this repo.",
++  "publishable": true,
++  "notes": "Same fix applied in client-portal (-> 3112); the scaffold template now assigns the next free port per new repo."
++}
+diff --git a/docs/issues/2026-11-19-stale-pytest-count-doc.json b/docs/issues/2026-11-19-stale-pytest-count-doc.json
+new file mode 100644
+index 0000000..9c451a7
+--- /dev/null
++++ b/docs/issues/2026-11-19-stale-pytest-count-doc.json
+@@ -0,0 +1,23 @@
++{
++  "id": "2026-11-19-stale-pytest-count-doc",
++  "repo": "docs-answer",
++  "title": "docs/verification.md claims 44 pytest tests; the suite collects 54",
++  "kind": "docs",
++  "found_date": "2026-11-19",
++  "found_by": "review",
++  "symptom": "docs/verification.md's pytest row says 'core 35 + backend 9 tests — PASS (44)'. A fresh-clone Review B run reports `54 passed`. The row predates the parametrized eval-case tests added before the first commit.",
++  "reproduce": [
++    "python -m pytest  # observe '54 passed'",
++    "grep 'PASS (44)' docs/verification.md"
++  ],
++  "expected": "The verification table reflects the real run output.",
++  "failing_revision": "d2dd12e59e0c596cbd43778696b1f0cd9f424bee",
++  "fix_commit": null,
++  "regression_test": "Manual: the row now states the count the command actually prints.",
++  "root_cause": "The doc was written mid-bring-up when the suite was 44 tests; the eval-case parametrization later pushed collection to 54 and the table was not re-counted.",
++  "status": "open",
++  "bench_candidate": "no",
++  "bench_note": "Doc drift; no failing-revision test exists.",
++  "publishable": true,
++  "notes": ""
++}
+diff --git a/docs/verification.md b/docs/verification.md
+index b9aa027..7837113 100644
+--- a/docs/verification.md
++++ b/docs/verification.md
+@@ -10,7 +10,7 @@
+ | Typecheck | `npm run typecheck` | clean | 2026-11-19 | PASS |
+ | Lint | `npm run lint` | 0 errors | 2026-11-19 | PASS (2 vendored warnings) |
+ | Unit | `npm run unit` | vitest green | 2026-11-19 | PASS |
+-| pytest | `python -m pytest` | core 35 + backend 9 tests | 2026-11-19 | PASS (44) |
++| pytest | `python -m pytest` | core + backend tests | 2026-11-19 | PASS (54) |
+ | Eval | `python -m docs_answer eval` | 42/42, source-hit 96.7%, citations 100% | 2026-11-19 | PASS |
+ | Build | `npm run build` | static export | 2026-11-19 | PASS |
+ | Demo build | `python scripts/build_demo.py` | `site/` under `/docs-answer/` | 2026-11-19 | PASS |
+diff --git a/frontend/tests/e2e/core-journey.spec.ts b/frontend/tests/e2e/core-journey.spec.ts
+index 63085a3..514c110 100644
+--- a/frontend/tests/e2e/core-journey.spec.ts
++++ b/frontend/tests/e2e/core-journey.spec.ts
+@@ -10,7 +10,7 @@ test("demo journey: ask -> cited answer -> why panel -> refusal", async ({ page
+   // Zero off-origin requests: every request must stay on the demo host.
+   page.on("request", (r) => {
+     const url = new URL(r.url());
+-    expect(url.host).toBe("127.0.0.1:3111");
++    expect(url.host).toBe("127.0.0.1:3113");
+   });
+ 
+   await page.goto("");
+diff --git a/package.json b/package.json
+index dc84a86..411cdc8 100644
+--- a/package.json
++++ b/package.json
+@@ -10,7 +10,7 @@
+     "lint": "eslint .",
+     "unit": "vitest run",
+     "e2e": "playwright test",
+-    "serve:demo": "python scripts/serve_demo.py --port 3111 --base-path docs-answer"
++    "serve:demo": "python scripts/serve_demo.py --port 3113 --base-path docs-answer"
+   },
+   "dependencies": {
+     "next": "^16.4.6",
+diff --git a/playwright.config.ts b/playwright.config.ts
+index 0e4dd07..de47512 100644
+--- a/playwright.config.ts
++++ b/playwright.config.ts
+@@ -6,10 +6,10 @@ import { makePlaywrightOptions } from "./shared/testing/playwright.config";
+ // docs-answer — see npm run serve:demo.
+ export default defineConfig(
+   makePlaywrightOptions({
+-    port: 3111,
+-    baseURL: "http://127.0.0.1:3111/docs-answer/",
++    port: 3113,
++    baseURL: "http://127.0.0.1:3113/docs-answer/",
+     command:
+-      "python scripts/serve_demo.py --port 3111 --base-path docs-answer",
++      "python scripts/serve_demo.py --port 3113 --base-path docs-answer",
+     testDir: "./frontend/tests/e2e",
+   }),
+ );

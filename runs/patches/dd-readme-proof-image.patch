@@ -1,0 +1,39 @@
+diff --git a/README.md b/README.md
+index 764f33f..18a5b32 100644
+--- a/README.md
++++ b/README.md
+@@ -2,6 +2,8 @@
+ 
+ Reads a failed GitHub Actions or Vercel build log and reports the **failing step**, the **cause class**, the **evidence lines** and **where to look**. A CLI and a GitHub Action; it explains — it never edits code or redeploys.
+ 
++![Deploy Doctor — diagnosis of a real failed CI run](docs/images/portfolio/cover.png)
++
+ ## 30 seconds
+ 
+ ```sh
+diff --git a/docs/issues/2026-11-19-readme-no-proof-image.json b/docs/issues/2026-11-19-readme-no-proof-image.json
+new file mode 100644
+index 0000000..0aaab51
+--- /dev/null
++++ b/docs/issues/2026-11-19-readme-no-proof-image.json
+@@ -0,0 +1,20 @@
++{
++  "id": "2026-11-19-readme-no-proof-image",
++  "repo": "deploy-doctor",
++  "title": "README first screen has no image while the Pages demo is unpublished",
++  "kind": "doc-gap",
++  "found_date": "2026-11-19",
++  "found_by": "review-a-fresh-clone-audit",
++  "symptom": "Portfolio proof requires an image in the README or a live demo; Pages deploy is an owner action not yet done, so the README is the only 'something to look at' surface and carries no image.",
++  "reproduce": "grep -c 'png' README.md  # 0",
++  "expected": "README embeds the cover card (docs/images/portfolio/cover.png, 1000x750) on the first screen.",
++  "failing_revision": "83737e1",
++  "fix_commit": null,
++  "regression_test": "manual: README renders the cover image",
++  "root_cause": null,
++  "status": "open",
++  "bench_candidate": "no",
++  "bench_note": "doc fix",
++  "publishable": true,
++  "notes": "Found during Review A fresh-clone audit of deploy-doctor."
++}

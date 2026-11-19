@@ -1,0 +1,19 @@
+{
+ "id": "rs-a11y-light-palette",
+ "repo": "rescue-scanner",
+ "repo_path": "rescue-scanner",
+ "failing_revision": "328af33",
+ "fix_commit": "669d699",
+ "statement": "The report pages use light-mode Tailwind palette classes (text-blue-700, amber-800, amber-50, text-gray-900 on white backgrounds) that fail axe color-contrast on the shared dark theme. Restyle with the theme tokens so the pages are axe-clean.",
+ "runtime": "node+python",
+ "issue_id": "2026-11-19-report-a11y-violations",
+ "hidden_test": {
+  "setup": {
+   "check.py": "import pathlib, sys\nBAD = [\"text-blue-700\", \"text-amber-800\", \"bg-amber-50\", \"text-gray-900\", \"bg-white\"]\nhits = []\nfor f in pathlib.Path(\"frontend/app\").rglob(\"*.tsx\"):\n    t = f.read_text(encoding=\"utf-8\")\n    for b in BAD:\n        if b in t: hits.append(f\"{f}:{b}\")\nif hits: print(\"light-palette classes present:\", hits[:3]); sys.exit(1)\nprint(\"theme tokens only\"); sys.exit(0)\n"
+  },
+  "cmd": [
+   "python",
+   "check.py"
+  ]
+ }
+}

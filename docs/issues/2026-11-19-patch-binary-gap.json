@@ -1,0 +1,22 @@
+{
+ "id": "2026-11-19-patch-binary-gap",
+ "repo": "fix-bench",
+ "title": "Plain git diff patch cannot apply a fix range containing binary files",
+ "kind": "bug",
+ "found_date": "2026-11-19",
+ "found_by": "test",
+ "symptom": "rs-a11y-light-palette's fix range (328af33..669d699) contains rendered card PNGs. `git diff` without --binary emits a binary placeholder, and `git apply` failed at the patch step.",
+ "reproduce": [
+  "python -m fix_bench run rs-a11y-light-palette   # git apply exits 1"
+ ],
+ "expected": "The reference patch carries binary deltas so a real fix touching images still applies.",
+ "failing_revision": null,
+ "fix_commit": "initial commit (this build)",
+ "regression_test": "rs-a11y-light-palette runs end-to-end and its patch contains PNG binaries.",
+ "root_cause": "git diff omits binary content unless --binary is passed; apply then lacks the payload. Fixed by `git diff --binary`.",
+ "status": "fixed",
+ "bench_candidate": "no",
+ "bench_note": "Runner internals, not a repo-under-test defect.",
+ "publishable": true,
+ "notes": ""
+}

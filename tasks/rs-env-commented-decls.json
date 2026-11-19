@@ -1,0 +1,21 @@
+{
+ "id": "rs-env-commented-decls",
+ "repo": "rescue-scanner",
+ "repo_path": "rescue-scanner",
+ "failing_revision": "e36f9a3",
+ "fix_commit": "eb91285",
+ "statement": "Scanner flags an env key that is documented in .env.example only as a commented optional declaration. Make the declaration parser count commented KEY=value lines as declared.",
+ "runtime": "node+python",
+ "issue_id": "2026-11-19-env-misconfig-commented-decls",
+ "hidden_test": {
+  "setup": {
+   "fp-app/.env.example": "# optional: uncomment for production\n# NEXT_PUBLIC_API_URL=https://api.example.com\n",
+   "fp-app/lib/flags.ts": "export const apiUrl = process.env.NEXT_PUBLIC_API_URL;\n",
+   "check.py": "import json, subprocess, sys\nr = subprocess.run([\"node\", \"scanner/bin.mjs\", \"scan\", \"fp-app\", \"--format\", \"json\", \"--out\", \"out.json\", \"--fail-on\", \"never\"], capture_output=True, text=True)\nif r.returncode != 0:\n    print(r.stdout + r.stderr); sys.exit(2)\nd = json.load(open(\"out.json\"))\nhits = [f for f in d.get(\"findings\", []) if f[\"ruleId\"] == 'env-misconfig']\nif hits:\n    print(\"FALSE-POSITIVE still fires:\", hits[0][\"id\"]); sys.exit(1)\nprint(\"clean\"); sys.exit(0)\n"
+  },
+  "cmd": [
+   "python",
+   "check.py"
+  ]
+ }
+}

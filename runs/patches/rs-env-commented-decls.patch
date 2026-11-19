@@ -1,0 +1,199 @@
+diff --git a/docs/issues/2026-11-19-deploy-misconfig-env-backed-fp.json b/docs/issues/2026-11-19-deploy-misconfig-env-backed-fp.json
+index 7351b38..bbd68ba 100644
+--- a/docs/issues/2026-11-19-deploy-misconfig-env-backed-fp.json
++++ b/docs/issues/2026-11-19-deploy-misconfig-env-backed-fp.json
+@@ -5,8 +5,8 @@
+   "status": "open",
+   "severity": "medium",
+   "kind": "false-positive",
+-  "symptom": "deploy-misconfig flags two legitimate patterns as hard-coded local URLs: (1) env-backed defaults like process.env.X ?? \"http://localhost:8000\" — the exact remediation the rule suggests; (2) test-tooling files (playwright.config.ts, e2e/*, capture scripts) where a localhost target is the point, not a defect.",
+-  "evidence": "Scanning six real earlier repos produced 30+ deploy-misconfig hits, nearly all this pattern: entrega-clara app/web/next.config.ts `API_INTERNAL_BASE_URL ?? \"http://localhost:8000\"` (documented as intended design in that repo's AGENTS.md), evalforge frontend/src/lib/api.ts `NEXT_PUBLIC_API_URL || \"http://127.0.0.1:8200\"`, WCP apps/*/src/config.ts zod `.default(\"http://localhost:8000\")`, policydesk web/playwright.config.ts baseURL.",
++  "symptom": "deploy-misconfig flags several non-defect URL literals as hard-coded local URLs: (1) env-backed defaults like process.env.X ?? \"http://localhost:8000\" — the exact remediation the rule suggests; (2) test-tooling files (playwright.config.ts, e2e/*) where a localhost target is the point; (3) docs/snippet strings (a <pre> install block, an env-file example rendered in the UI); (4) `new URL(path, \"http://x\")` parse bases; (5) `http://${var}` template builders.",
++  "evidence": "Scanning six real earlier repos produced 30+ deploy-misconfig hits, nearly all non-defects: entrega-clara app/web/next.config.ts `API_INTERNAL_BASE_URL ?? \"http://localhost:8000\"` (documented as intended design), evalforge frontend/src/lib/api.ts `NEXT_PUBLIC_API_URL || \"http://127.0.0.1:8200\"`, WCP apps/*/src/config.ts zod `.default(\"http://localhost:8000\")`, policydesk web/playwright.config.ts baseURL, agenttrace dashboard demo-scenarios.ts `new URL(path, \"http://sample.local\")`, aria-agent frontend setup page docs string.",
+   "reproduce": [
+     "node scanner/bin.mjs scan ../../archive/portfolio-clones/entrega-clara --fail-on never",
+     "node scanner/bin.mjs scan ../../archive/portfolio-clones/evalforge --fail-on never"
+diff --git a/docs/issues/2026-11-19-env-misconfig-commented-decls.json b/docs/issues/2026-11-19-env-misconfig-commented-decls.json
+new file mode 100644
+index 0000000..4da8064
+--- /dev/null
++++ b/docs/issues/2026-11-19-env-misconfig-commented-decls.json
+@@ -0,0 +1,20 @@
++{
++  "id": "2026-11-19-env-misconfig-commented-decls",
++  "repo": "rescue-scanner",
++  "registered": "2026-11-19",
++  "status": "open",
++  "severity": "low",
++  "kind": "false-positive",
++  "symptom": "env-misconfig keeps flagging env keys after they are documented in .env.example as commented optional declarations (# KEY=value). The declaration parser only counts uncommented KEY= lines, so documented optional keys report as undocumented.",
++  "evidence": "After adding a commented Dashboard section to agenttrace .env.example (NEXT_PUBLIC_API_URL, NEXT_PUBLIC_DEMO_MODE, NEXT_STATIC_EXPORT, NEXT_BASE_PATH, NEXT_DIST_DIR), the same four env-misconfig findings still fire on dashboard/src/lib/api.ts:29,36, dashboard/src/components/PortfolioShell.tsx:120, dashboard/next.config.js:4,5.",
++  "reproduce": [
++    "node scanner/bin.mjs scan ../../archive/portfolio-clones/agenttrace --fail-on never  # after adding commented declarations to .env.example"
++  ],
++  "failing_revision": null,
++  "fix_commit": null,
++  "regression_test": null,
++  "root_cause": "The .env.example parser anchors declarations with ^KEY= and skips # KEY= lines entirely; commented optional declarations are the conventional way to document non-required keys.",
++  "bench_candidate": "yes",
++  "publishable": false,
++  "notes": "Discovered while fixing the real agenttrace defect this rule found (the case study). The agenttrace fix itself stays — commented optional keys are a legitimate documentation form."
++}
+diff --git a/fixtures/clean-app/.env.example b/fixtures/clean-app/.env.example
+index 5543b67..5d0a9ed 100644
+--- a/fixtures/clean-app/.env.example
++++ b/fixtures/clean-app/.env.example
+@@ -3,3 +3,4 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
+ SUPABASE_SERVICE_ROLE_KEY=
+ APP_BASE_URL=
+ STRIPE_WEBHOOK_SECRET=
++NOTIFY_BASE_URL=
+diff --git a/fixtures/clean-app/e2e/serve.mjs b/fixtures/clean-app/e2e/serve.mjs
+new file mode 100644
+index 0000000..16d8549
+--- /dev/null
++++ b/fixtures/clean-app/e2e/serve.mjs
+@@ -0,0 +1,2 @@
++const port = process.env.E2E_PORT ?? 3000;
++console.log(`serving fixture app on http://localhost:${port}`);
+diff --git a/fixtures/clean-app/lib/config.ts b/fixtures/clean-app/lib/config.ts
+index 56bd8c9..f060346 100644
+--- a/fixtures/clean-app/lib/config.ts
++++ b/fixtures/clean-app/lib/config.ts
+@@ -1,2 +1,4 @@
+ export const API_BASE = process.env.APP_BASE_URL;
+ export const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET;
++// Env-backed local default — the correct pattern, must not be flagged.
++export const NOTIFY_BASE = process.env.NOTIFY_BASE_URL ?? "http://localhost:4000";
+diff --git a/fixtures/clean-app/lib/docs-strings.ts b/fixtures/clean-app/lib/docs-strings.ts
+new file mode 100644
+index 0000000..6f97d40
+--- /dev/null
++++ b/fixtures/clean-app/lib/docs-strings.ts
+@@ -0,0 +1,12 @@
++// FP-coverage fixture: URL literals that are NOT endpoints.
++// (a) docs/snippet string with \n escapes — install text rendered in the UI
++export const SETUP_SNIPPET =
++  "npm run dev\nAPI listens on http://localhost:3000\nopen http://localhost:3000/docs";
++// (b) URL constructor parse base — a parsing anchor, not a fetch target
++export function pathOf(raw: string): string {
++  return new URL(raw, "http://sample.local").pathname;
++}
++// (c) scheme-prepend template builder — the literal contains ${…}
++export function normalize(raw: string): string {
++  return raw.includes("://") ? raw : `http://${raw}`;
++}
+diff --git a/fixtures/clean-app/playwright.config.ts b/fixtures/clean-app/playwright.config.ts
+new file mode 100644
+index 0000000..a79a6f7
+--- /dev/null
++++ b/fixtures/clean-app/playwright.config.ts
+@@ -0,0 +1,11 @@
++import { defineConfig } from "@playwright/test";
++
++// Test tooling: localhost targets and test-only env keys are expected here.
++export default defineConfig({
++  use: { baseURL: "http://localhost:3000" },
++  webServer: {
++    command: `node e2e/serve.mjs`,
++    url: "http://localhost:3000",
++    env: { E2E_PYTHON: process.env.CLEAN_APP_TEST_PYTHON ?? "python" },
++  },
++});
+diff --git a/scanner/src/rules.test.ts b/scanner/src/rules.test.ts
+index ed4bd99..bc4d063 100644
+--- a/scanner/src/rules.test.ts
++++ b/scanner/src/rules.test.ts
+@@ -1,5 +1,6 @@
+ import { describe, expect, it } from "vitest";
+ import { scan } from "./scan.ts";
++import fs from "node:fs";
+ import path from "node:path";
+ 
+ const BAD = path.resolve("fixtures/bad-app");
+@@ -56,4 +57,13 @@ describe("clean-app fixture (false-positive gate)", () => {
+   it("scanned the files (guard against empty-tree false clean)", () => {
+     expect(clean.filesScanned).toBeGreaterThan(5);
+   });
++  it("covers the known FP classes (regression: env-backed/test-infra/docs-string)", () => {
++    // Each known-FP shape exists in the fixture; the zero-findings gate above
++    // proves none of them fires. Presence checks guard the fixture from
++    // drifting away from what it is meant to prove.
++    expect(fs.readFileSync(`${CLEAN}/lib/config.ts`, "utf-8")).toContain('?? "http://localhost:4000"');
++    expect(fs.readFileSync(`${CLEAN}/lib/docs-strings.ts`, "utf-8")).toContain("http://localhost:3000");
++    expect(fs.existsSync(`${CLEAN}/playwright.config.ts`)).toBe(true);
++    expect(fs.existsSync(`${CLEAN}/e2e/serve.mjs`)).toBe(true);
++  });
+ });
+diff --git a/scanner/src/rules.ts b/scanner/src/rules.ts
+index f07e091..18762a1 100644
+--- a/scanner/src/rules.ts
++++ b/scanner/src/rules.ts
+@@ -4,6 +4,7 @@
+  * documents what the rule cannot see.
+  */
+ import {
++  lineOf,
+   matches,
+   finding,
+   type Finding,
+@@ -198,6 +199,16 @@ export const deployMisconfig: Rule = {
+     const out: Finding[] = [];
+     for (const [off, m] of matches(file, /["'`](https?:\/\/[^"'`\s)]+)["'`]/g)) {
+       const url = m[1]!;
++      const ln = file.text.slice(
++        file.lineStarts[lineOf(file, off) - 1],
++        file.lineStarts[lineOf(file, off)] ?? file.text.length,
++      );
++      // Not defects: env-backed defaults (`env ?? "http://…"`, zod
++      // `.default("…")`); a `new URL(path, base)` parse base; a URL template
++      // literal containing ${…}; or a literal inside a docs/snippet string
++      // (multi-line string carrying \n escapes, e.g. a <pre> install block).
++      if (/process\.env|environment\.|\.default\(|new\s+URL\s*\(/.test(ln)) continue;
++      if (url.includes("${") || ln.includes("\\n")) continue;
+       if (LOCALHOST.test(url) || url.startsWith("http://")) {
+         if (url.startsWith("http://") && !LOCALHOST.test(url) && /\.(w3\.org|jsonplaceholder|example\.com)/.test(url)) continue;
+         out.push(finding(file, this, off, {
+@@ -227,13 +238,17 @@ export const envMisconfig: Rule = {
+     const declared = new Set<string>();
+     if (envFile) {
+       for (const line of envFile.text.split("\n")) {
+-        const m = /^\s*(?:export\s+)?([A-Z0-9_]+)\s*=/.exec(line);
++        // Uncommented declarations and commented optional ones (# KEY=) both
++        // document the key to a fresh clone.
++        const m = /^\s*(?:#\s*)?(?:export\s+)?([A-Z0-9_]+)\s*=/.exec(line);
+         if (m) declared.add(m[1]!);
+       }
+     }
+     const seen = new Map<string, { file: SourceFile; off: number }>();
+     for (const f of ctx.files) {
+       if (f.kind === "test" || f.kind === "env-example") continue;
++      // Tooling dirs are not product code; their keys don't gate a deploy.
++      if (/(^|\/)(scripts|tools|bin)\//.test(f.path)) continue;
+       for (const [off, m] of matches(f, /process\.env\.([A-Z0-9_]{3,})/g)) {
+         const key = m[1]!;
+         if (RUNTIME_ENV.has(key) || declared.has(key) || seen.has(key)) continue;
+diff --git a/scanner/src/walk.ts b/scanner/src/walk.ts
+index 3d454d5..9b30c5d 100644
+--- a/scanner/src/walk.ts
++++ b/scanner/src/walk.ts
+@@ -24,13 +24,18 @@ const SKIP_DIRS = new Set([
+ const SOURCE_EXT = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".sql"]);
+ const MAX_FILE_BYTES = 512 * 1024;
+ 
++/** Test tooling beyond *.test.*: e2e dirs and test-runner configs. Their
++ *  localhost targets and env keys are the point, not defects. */
++const TEST_TOOL_PATH = /(^|\/)(e2e|__tests__)(\/|$)/;
++const TEST_TOOL_NAME = /^(playwright|vite|vitest|jest)[^/]*\.config\.[jt]sx?$|\.(test|spec)\.[tj]sx?$/;
++
+ export function classify(pathInRepo: string, text: string): FileKind {
+   const p = pathInRepo.replace(/\\/g, "/");
+   const base = p.slice(p.lastIndexOf("/") + 1);
+   if (/(^|\/)app\/api\/.+\/route\.(t|j)sx?$/.test(p) || /(^|\/)pages\/api\//.test(p)) return "route-handler";
+   if (/\.sql$/.test(base) && /(^|\/)(supabase|migrations|db|database)\//.test(p)) return "sql-migration";
+   if (/^\.env\.(example|sample|template)/.test(base)) return "env-example";
+-  if (/(^|\/)__tests__\//.test(p) || /\.(test|spec)\.[tj]sx?$/.test(base)) return "test";
++  if (TEST_TOOL_PATH.test(p) || TEST_TOOL_NAME.test(base)) return "test";
+   if (/^\s*["']use client["']/.test(text)) return "client-component";
+   if (/(^|\/)app\//.test(p)) return "server-component";
+   return SOURCE_EXT.has(path.extname(base)) ? "source" : "other";

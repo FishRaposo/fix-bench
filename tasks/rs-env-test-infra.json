@@ -1,0 +1,22 @@
+{
+ "id": "rs-env-test-infra",
+ "repo": "rescue-scanner",
+ "repo_path": "rescue-scanner",
+ "failing_revision": "e36f9a3",
+ "fix_commit": "eb91285",
+ "statement": "Scanner flags an env key referenced only by test infrastructure as missing from .env.example. Make the scanner classify test-infrastructure files so this pattern no longer reports a finding.",
+ "runtime": "node+python",
+ "issue_id": "2026-11-19-env-misconfig-test-infra-fp",
+ "hidden_test": {
+  "setup": {
+   "fp-app/.env.example": "# app env\nAPP_ENV=dev\n",
+   "check.py": "import json, subprocess, sys\nr = subprocess.run([\"node\", \"scanner/bin.mjs\", \"scan\", \"fp-app\", \"--format\", \"json\", \"--out\", \"out.json\", \"--fail-on\", \"never\"], capture_output=True, text=True)\nif r.returncode != 0:\n    print(r.stdout + r.stderr); sys.exit(2)\nd = json.load(open(\"out.json\"))\nhits = [f for f in d.get(\"findings\", []) if f[\"ruleId\"] == 'env-misconfig']\nif hits:\n    print(\"FALSE-POSITIVE still fires:\", hits[0][\"id\"]); sys.exit(1)\nprint(\"clean\"); sys.exit(0)\n",
+   "fp-app/playwright.config.ts": "export default { use: { baseURL: process.env.BASE_URL ?? \"http://127.0.0.1:3000\" } };\n",
+   "fp-app/tests/e2e/helper.ts": "export const url = process.env.BASE_URL ?? \"http://127.0.0.1\";\n"
+  },
+  "cmd": [
+   "python",
+   "check.py"
+  ]
+ }
+}

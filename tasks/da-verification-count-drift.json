@@ -1,0 +1,19 @@
+{
+ "id": "da-verification-count-drift",
+ "repo": "docs-answer",
+ "repo_path": "docs-answer",
+ "failing_revision": "d2dd12e5",
+ "fix_commit": "fd82a119",
+ "statement": "docs/verification.md reports a pytest row whose PASS count does not match the suite pytest actually collects on a fresh clone. Reconcile the doc with reality.",
+ "runtime": "python",
+ "issue_id": "2026-11-19-stale-pytest-count-doc",
+ "hidden_test": {
+  "setup": {
+   "check.py": "import pathlib, re, subprocess, sys, venv\n# Claimed suite size in docs vs what pytest actually collects.\nvenv.create(\".vb\", with_pip=True)\npy = \".vb/Scripts/python.exe\" if sys.platform == \"win32\" else \".vb/bin/python\"\nr = subprocess.run([py, \"-m\", \"pip\", \"install\", \"-q\", \"-r\", \"backend/requirements.txt\"],\n                   capture_output=True, text=True)\nif r.returncode != 0:\n    print(\"env setup failed:\", r.stderr[-500:]); sys.exit(2)\nr = subprocess.run([py, \"-m\", \"pytest\", \"--collect-only\", \"-q\"], capture_output=True, text=True)\ncollected = sum(int(m.group(1)) for m in re.finditer(r\"(?m)^\\S+\\.py: (\\d+)$\", r.stdout))\nif collected == 0:\n    print(\"could not count collection\")\n    print((r.stdout + r.stderr)[-1500:]); sys.exit(2)\ndoc = pathlib.Path(\"docs/verification.md\").read_text(encoding=\"utf-8\")\nc = re.search(r\"PASS \\((\\d+)\\)\", doc)\nclaimed = int(c.group(1)) if c else None\nif claimed != collected:\n    print(f\"doc claims {claimed}, suite collects {collected}\"); sys.exit(1)\nprint(f\"doc matches suite: {collected}\"); sys.exit(0)\n"
+  },
+  "cmd": [
+   "python",
+   "check.py"
+  ]
+ }
+}

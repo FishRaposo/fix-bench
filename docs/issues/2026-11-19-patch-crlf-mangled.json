@@ -1,0 +1,22 @@
+{
+ "id": "2026-11-19-patch-crlf-mangled",
+ "repo": "fix-bench",
+ "title": "Recorded patch written in text mode CRLF-mangles context lines; git apply rejects it on Windows",
+ "kind": "bug",
+ "found_date": "2026-11-19",
+ "found_by": "test",
+ "symptom": "run_task generated the fix-range diff with _git() (text mode) then write_text(); on Windows the file's LF context lines became CRLF, and `git apply --check` reported 'patch does not apply' on every file.",
+ "reproduce": [
+  "python -m fix_bench run rs-env-test-infra   # git apply exits 1, patch rejected"
+ ],
+ "expected": "The generated patch applies to the failing worktree byte-for-byte.",
+ "failing_revision": null,
+ "fix_commit": "initial commit (this build)",
+ "regression_test": "All six tasks run end-to-end; tests/test_fix_bench.py::TestEndToEnd applies a real patch in a worktree.",
+ "root_cause": "pathlib.Path.write_text opens in text mode and translates \n to os.linesep (CRLF) on Windows; git apply matches context exactly. Fixed by write_bytes(diff.encode('utf-8')).",
+ "status": "fixed",
+ "bench_candidate": "no",
+ "bench_note": "Runner internals, not a repo-under-test defect.",
+ "publishable": true,
+ "notes": ""
+}

@@ -1,0 +1,38 @@
+{
+ "id": "2026-11-19-reference",
+ "date": "2026-11-19",
+ "agent": "reference-fix",
+ "note": "Re-scored recorded run: each task's hidden test failed at the pinned failing revision and passed after applying the fix-range diff. Not a model run; not a ranking.",
+ "results": [
+  {
+   "task_id": "da-verification-count-drift",
+   "patch": "runs/patches/da-verification-count-drift.patch",
+   "result": "pass"
+  },
+  {
+   "task_id": "dd-readme-proof-image",
+   "patch": "runs/patches/dd-readme-proof-image.patch",
+   "result": "pass"
+  },
+  {
+   "task_id": "rs-a11y-light-palette",
+   "patch": "runs/patches/rs-a11y-light-palette.patch",
+   "result": "pass"
+  },
+  {
+   "task_id": "rs-deploy-env-backed",
+   "patch": "runs/patches/rs-deploy-env-backed.patch",
+   "result": "pass"
+  },
+  {
+   "task_id": "rs-env-commented-decls",
+   "patch": "runs/patches/rs-env-commented-decls.patch",
+   "result": "pass"
+  },
+  {
+   "task_id": "rs-env-test-infra",
+   "patch": "runs/patches/rs-env-test-infra.patch",
+   "result": "pass"
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "id": "rs-deploy-env-backed",
+ "repo": "rescue-scanner",
+ "repo_path": "rescue-scanner",
+ "failing_revision": "e36f9a3",
+ "fix_commit": "eb91285",
+ "statement": "Scanner flags a URL literal that is only the fallback of a process.env default \u2014 the correct env-backed pattern \u2014 as a hard-coded local URL. Make it skip env-backed defaults.",
+ "runtime": "node+python",
+ "issue_id": "2026-11-19-deploy-misconfig-env-backed-fp",
+ "hidden_test": {
+  "setup": {
+   "fp-app/lib/api.ts": "export const base = process.env.API_URL ?? \"http://localhost:8000\";\nexport async function get() { return fetch(base); }\n",
+   "fp-app/.env.example": "API_URL=\n",
+   "check.py": "import json, subprocess, sys\nr = subprocess.run([\"node\", \"scanner/bin.mjs\", \"scan\", \"fp-app\", \"--format\", \"json\", \"--out\", \"out.json\", \"--fail-on\", \"never\"], capture_output=True, text=True)\nif r.returncode != 0:\n    print(r.stdout + r.stderr); sys.exit(2)\nd = json.load(open(\"out.json\"))\nhits = [f for f in d.get(\"findings\", []) if f[\"ruleId\"] == 'deploy-misconfig']\nif hits:\n    print(\"FALSE-POSITIVE still fires:\", hits[0][\"id\"]); sys.exit(1)\nprint(\"clean\"); sys.exit(0)\n"
+  },
+  "cmd": [
+   "python",
+   "check.py"
+  ]
+ }
+}
