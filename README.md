@@ -56,3 +56,6 @@ Six tasks is a **task set, not a leaderboard**. It says nothing general about wh
 [Client Portal](https://github.com/FishRaposo/client-portal) · [Docs Answer](https://github.com/FishRaposo/docs-answer) · [Deploy Doctor](https://github.com/FishRaposo/deploy-doctor) · [Rescue Scanner](https://github.com/FishRaposo/rescue-scanner) · [Triage Agent](https://github.com/FishRaposo/triage-agent)
 
 Two flagships and four supporting pieces. Client Portal and Docs Answer carry the deepest work; Deploy Doctor reads the failed build, Rescue Scanner audits the generated app, and Triage Agent is the approval-gated workflow. Fix Bench exists because they each hit a real bug: every task here is one of those defects, with a hidden test that decides the score.
+---
+
+Built by [Vinícius Raposo](https://fishraposo.github.io) — more work, and contact for fixed-price engagements.
