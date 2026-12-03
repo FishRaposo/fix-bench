@@ -1,5 +1,19 @@
 # Fix Bench
 
+**Real bug-fix tasks scored by hidden regression tests, so an agent cannot pass by guessing.**
+
+Most coding benchmarks can be gamed by pattern-matching the visible test. Fix Bench scores against tests the agent never sees, and records the diff it produced.
+
+[**Live demo**](https://fishraposo.github.io/fix-bench/)
+
+## What you get
+
+- Hidden regression tests as the only score
+- Per-task record: prompt, diff, result, failure reason
+- Runs a single task or a whole suite
+- Deterministic and offline
+
+---
 A small benchmark of **real** bug-fix tasks, scored deterministically. Every task is a defect that was actually found, registered and fixed in one of the sibling portfolio repos — the task pins the failing revision, a fix commit, and a hidden test that fails before the fix and passes after it. Nothing is staged or invented.
 
 ![Fix Bench — recorded run](docs/images/portfolio/cover.png)
